@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
@@ -59,16 +60,33 @@ public class AttendanceServiceImpl implements AttendanceService {
         LocalDate end = ym.atEndOfMonth();
 
         List<Attendance> attends = attendanceRepository.findByUserAndDateBetween(user, start, end);
-        Set<Integer> checkedDays = attends.stream().map(a -> a.getDate().getDayOfMonth()).collect(Collectors.toSet());
-        int daysInMonth = ym.lengthOfMonth();
+        Map<Integer, Attendance> attendMap = attends.stream()
+                .collect(Collectors.toMap(a -> a.getDate().getDayOfMonth(), a -> a));
 
+        List<Attendance> sortedAttends = attends.stream()
+                .sorted(Comparator.comparing(Attendance::getDate))
+                .collect(Collectors.toList());
+
+        Map<Integer, Integer> nthMap = new HashMap<>();
+        int nth = 0;
+        for (Attendance att : sortedAttends) {
+            nth++;
+            nthMap.put(att.getDate().getDayOfMonth(), nth);
+        }
+
+        int daysInMonth = ym.lengthOfMonth();
         List<AttendanceResponse> res = new ArrayList<>(daysInMonth);
         for (int d = 1; d <= daysInMonth; d++) {
-            boolean checked = checkedDays.contains(d);
-            int nth = Math.min(d, 7);
-            int pts = AttendancePoints.pointsForNth(nth);
+            boolean checked = attendMap.containsKey(d);
+            int pts = 0;
+            if (checked) {
+                int nthDay = nthMap.get(d);
+                pts = AttendancePoints.pointsForNth(nthDay);
+            }
             res.add(new AttendanceResponse(d, checked, pts));
         }
+
+        bucket.set(res, 1, TimeUnit.HOURS);
         return res;
     }
 
