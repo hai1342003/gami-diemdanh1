@@ -72,7 +72,6 @@ public class PointManagementTest {
         pointHistoryRepository.deleteAll();
         userRepository.deleteAll();
 
-        // Mock Clock để cố định createdAt
         LocalDateTime mockTime = LocalDateTime.of(2025, 9, 27, 19, 0);
         Instant mockInstant = mockTime.toInstant(ZoneOffset.UTC);
         lenient().when(clock.instant()).thenReturn(mockInstant);
@@ -81,7 +80,6 @@ public class PointManagementTest {
 
     @Test
     void getPointHistory_success_returnsPagedHistory() throws Exception {
-        // Arrange
         User user = User.builder()
                 .username("testuser")
                 .password("pass")
@@ -107,7 +105,6 @@ public class PointManagementTest {
         pointHistoryRepository.save(ph1);
         pointHistoryRepository.save(ph2);
 
-        // Act
         mockMvc.perform(get("/api/points/history/{userId}", user.getId())
                         .param("page", "0")
                         .param("size", "10")
@@ -122,7 +119,6 @@ public class PointManagementTest {
                 .andExpect(jsonPath("$.content[1].points").value(-5))
                 .andExpect(jsonPath("$.content[1].description").value("Deduct by system"));
 
-        // Assert DB
         Page<PointHistory> page = pointHistoryRepository.findByUser(user, PageRequest.of(0, 10));
         assertEquals(2, page.getContent().size());
     }
@@ -139,7 +135,6 @@ public class PointManagementTest {
 
     @Test
     void deductPoints_success_deductsAndSavesHistory() throws Exception {
-        // Arrange
         User user = User.builder()
                 .username("testuser")
                 .password("pass")
@@ -150,14 +145,12 @@ public class PointManagementTest {
 
         Map<String, Object> request = Map.of("points", 20, "reason", "Test deduction");
 
-        // Act
         mockMvc.perform(post("/api/points/{userId}/deduct", user.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(content().string("Đã trừ điểm thành công!"));
 
-        // Assert
         User updatedUser = userRepository.findById(user.getId()).orElseThrow();
         assertEquals(30, updatedUser.getPoints());
         Page<PointHistory> history = pointHistoryRepository.findByUser(user, PageRequest.of(0, 10));

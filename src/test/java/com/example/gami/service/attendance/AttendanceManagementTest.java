@@ -91,7 +91,7 @@ public class AttendanceManagementTest {
         Attendance att = Attendance.builder()
                 .user(user)
                 .date(day5)
-                .pointsAwarded(8) // Ngày 5: +8 điểm
+                .pointsAwarded(8)
                 .createdAt(LocalDateTime.now())
                 .build();
         attendanceRepository.save(att);
@@ -167,6 +167,15 @@ public class AttendanceManagementTest {
                 .build();
         user = userRepository.save(user);
 
+        // đã checkin
+        Attendance attendance = Attendance.builder()
+                .user(user)
+                .date(LocalDate.now())
+                .pointsAwarded(10)
+                .createdAt(LocalDateTime.now())
+                .build();
+        attendanceRepository.save(attendance);
+
         mockMvc.perform(post("/api/attendance/{userId}/checkin", user.getId())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
@@ -195,8 +204,7 @@ public class AttendanceManagementTest {
             attendanceRepository.save(att);
         }
 
-        // Chạy trong khung 19:00-21:00, không mock thời gian
-        LocalDate checkInDate = ym.atDay(8); // Ngày 8 để vượt giới hạn
+        LocalDate checkInDate = ym.atDay(8);
         mockMvc.perform(post("/api/attendance/{userId}/checkin", user.getId())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
